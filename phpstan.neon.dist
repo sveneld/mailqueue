@@ -1,0 +1,15 @@
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+    excludePaths:
+        # yiisoft/yii2 is an optional peer dependency (see composer.json "suggest"),
+        # not installed here, so PHPStan can't resolve Yii's base classes/contracts.
+        - src/Adapters/Yii/*
+        - tests/Stubs/yii/*
+        - tests/Adapters/Yii/*
+        # plain PHP view templates rendered through extract(); variables are
+        # intentionally dynamic and not statically resolvable.
+        - tests/Fixtures/templates/*
+    tmpDir: .phpstan.cache
