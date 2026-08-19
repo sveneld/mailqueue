@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- CC/BCC recipients on `MailQueue\Message\EmailMessage` (`cc`/`bcc`, lists of `Recipient`), stored
+  in the existing `attachments` JSON payload (no schema migration needed) and delivered through
+  `PhpMailerTransport`, `ResendApiTransport`, and `SendPulseApiTransport`
+
 - `MailQueue\Transport\SendPulseApiTransport`: a real SendPulse SMTP-over-HTTP API transport
   (OAuth2 client-credentials auth, `POST /smtp/emails`), replacing the previous documentation
   examples that used `PhpMailerTransport` against SendPulse's SMTP relay under the `sendpulse`

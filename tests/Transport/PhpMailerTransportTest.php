@@ -93,6 +93,42 @@ class PhpMailerTransportTest extends TestCase
         self::assertSame([['X-Test', 'value']], $captured->getCustomHeaders());
     }
 
+    #[TestDox('CC/BCC recipients are mapped onto the underlying PHPMailer instance')]
+    public function testCcAndBccAreMappedOntoPhpMailer(): void
+    {
+        $captured = null;
+
+        $transport = new PhpMailerTransport(
+            'primary',
+            self::BASE_CONFIG,
+            function (PHPMailer $mailer) use (&$captured): void {
+                $captured = $mailer;
+
+                throw new MailerConfigurationCaptured();
+            },
+        );
+
+        try {
+            $transport->send(new EmailMessage(
+                recipient: new Recipient('user@example.com', 'User'),
+                subject: 'Welcome',
+                htmlBody: '<p>Hello</p>',
+                cc: [new Recipient('manager@example.com', 'Manager')],
+                bcc: [new Recipient('audit@example.com')],
+            ));
+
+            self::fail('Expected the configureMailer callback to short-circuit before delivery was attempted.');
+        } catch (MailerConfigurationCaptured) {
+        }
+
+        self::assertInstanceOf(PHPMailer::class, $captured);
+        self::assertCount(1, $captured->getCcAddresses());
+        self::assertSame('manager@example.com', $captured->getCcAddresses()[0][0]);
+        self::assertSame('Manager', $captured->getCcAddresses()[0][1]);
+        self::assertCount(1, $captured->getBccAddresses());
+        self::assertSame('audit@example.com', $captured->getBccAddresses()[0][0]);
+    }
+
     #[TestDox('Transport name is returned as configured')]
     public function testName(): void
     {

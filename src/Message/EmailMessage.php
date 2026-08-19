@@ -11,6 +11,8 @@ readonly class EmailMessage
     /**
      * @param list<Attachment> $attachments
      * @param list<EmbeddedImage> $embeddedImages
+     * @param list<Recipient> $cc
+     * @param list<Recipient> $bcc
      * @param array<string, string> $headers
      * @param array<string, mixed> $meta
      */
@@ -22,6 +24,8 @@ readonly class EmailMessage
         public int $priority = 3,
         public array $attachments = [],
         public array $embeddedImages = [],
+        public array $cc = [],
+        public array $bcc = [],
         public array $headers = [],
         public array $meta = [],
         public ?int $queueId = null,
@@ -45,6 +49,8 @@ readonly class EmailMessage
         $attachmentsPayload = self::decodeAttachmentsPayload((string) ($row['attachments'] ?? '[]'));
         $attachmentPaths = $attachmentsPayload['attachments'] ?? $attachmentsPayload['attachment'] ?? [];
         $imagePayloads = $attachmentsPayload['images'] ?? [];
+        $ccPayloads = $attachmentsPayload['cc'] ?? [];
+        $bccPayloads = $attachmentsPayload['bcc'] ?? [];
 
         return new self(
             recipient: new Recipient(
@@ -63,6 +69,8 @@ readonly class EmailMessage
                 static fn (array $image): EmbeddedImage => EmbeddedImage::fromArray($image),
                 is_array($imagePayloads) ? array_values(array_filter($imagePayloads, 'is_array')) : []
             ),
+            cc: self::recipientsFromPayload($ccPayloads),
+            bcc: self::recipientsFromPayload($bccPayloads),
             headers: is_array($attachmentsPayload['headers'] ?? null) ? $attachmentsPayload['headers'] : [],
             meta: is_array($attachmentsPayload['meta'] ?? null) ? $attachmentsPayload['meta'] : [],
             queueId: isset($row['autoincrement_id']) ? (int) $row['autoincrement_id'] : null,
@@ -101,9 +109,43 @@ readonly class EmailMessage
                 static fn (EmbeddedImage $image): array => $image->toArray(),
                 $this->embeddedImages
             ),
+            'cc' => self::recipientsToPayload($this->cc),
+            'bcc' => self::recipientsToPayload($this->bcc),
             'headers' => $this->headers,
             'meta' => $this->meta,
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param list<Recipient> $recipients
+     * @return list<array{email: string, name: string}>
+     */
+    private static function recipientsToPayload(array $recipients): array
+    {
+        return array_map(
+            static fn (Recipient $recipient): array => ['email' => $recipient->email, 'name' => $recipient->name],
+            $recipients
+        );
+    }
+
+    /**
+     * @param mixed $payload
+     * @return list<Recipient>
+     */
+    private static function recipientsFromPayload(mixed $payload): array
+    {
+        if (!is_array($payload)) {
+            return [];
+        }
+
+        $recipients = [];
+        foreach ($payload as $entry) {
+            if (is_array($entry) && isset($entry['email'])) {
+                $recipients[] = new Recipient((string) $entry['email'], (string) ($entry['name'] ?? ''));
+            }
+        }
+
+        return $recipients;
     }
 
     /**

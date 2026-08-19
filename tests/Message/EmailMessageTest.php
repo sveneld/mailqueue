@@ -38,6 +38,49 @@ class EmailMessageTest extends TestCase
         self::assertSame('frontend', $attachments['meta']['source']);
     }
 
+    #[TestDox('CC/BCC recipients survive a queue round trip through the attachments JSON payload')]
+    public function testCcAndBccSurviveQueueRoundTrip(): void
+    {
+        $message = new EmailMessage(
+            recipient: new Recipient('user@example.com', 'User'),
+            subject: 'Subject',
+            htmlBody: '<strong>Hello</strong>',
+            cc: [new Recipient('manager@example.com', 'Manager')],
+            bcc: [new Recipient('audit@example.com')],
+        );
+
+        $payload = $message->toQueueRecord();
+        $restored = EmailMessage::fromQueueRow([
+            'recipient_email' => $message->recipient->email,
+            'recipient_name' => $message->recipient->name,
+            'subject' => $payload['subject'],
+            'body' => $payload['body'],
+            'attachments' => $payload['attachments'],
+        ]);
+
+        self::assertCount(1, $restored->cc);
+        self::assertSame('manager@example.com', $restored->cc[0]->email);
+        self::assertSame('Manager', $restored->cc[0]->name);
+        self::assertCount(1, $restored->bcc);
+        self::assertSame('audit@example.com', $restored->bcc[0]->email);
+        self::assertSame('', $restored->bcc[0]->name);
+    }
+
+    #[TestDox('A queue row without cc/bcc keys restores empty cc/bcc lists')]
+    public function testMissingCcAndBccKeysRestoreAsEmptyLists(): void
+    {
+        $message = EmailMessage::fromQueueRow([
+            'recipient_email' => 'user@example.com',
+            'recipient_name' => 'User',
+            'subject' => 'Welcome',
+            'body' => '<p>Hello</p>',
+            'attachments' => json_encode(['attachment' => []], JSON_THROW_ON_ERROR),
+        ]);
+
+        self::assertSame([], $message->cc);
+        self::assertSame([], $message->bcc);
+    }
+
     #[TestDox('Email message can be restored from a legacy queue row')]
     public function testMessageCanBeRestoredFromLegacyQueueRow(): void
     {

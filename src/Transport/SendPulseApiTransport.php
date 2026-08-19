@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use MailQueue\Contract\MailTransportInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
+use MailQueue\Message\Recipient;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -74,6 +75,20 @@ class SendPulseApiTransport implements MailTransportInterface
 
         if ($this->replyTo !== null) {
             $email['reply_to'] = $this->addressPayload($this->replyTo);
+        }
+
+        if ($message->cc !== []) {
+            $email['cc'] = array_map(
+                fn (Recipient $recipient): array => $this->addressPayload($recipient->email, $recipient->name),
+                $message->cc
+            );
+        }
+
+        if ($message->bcc !== []) {
+            $email['bcc'] = array_map(
+                fn (Recipient $recipient): array => $this->addressPayload($recipient->email, $recipient->name),
+                $message->bcc
+            );
         }
 
         if ($attachments['items'] !== []) {
