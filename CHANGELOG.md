@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `MailQueue\Support\Scalars`: internal helper for narrowing `mixed` values (JSON-decoded
+  payloads, PDO fetch results, CLI option values) into concrete scalar/array types, used to
+  raise static analysis to PHPStan level 9 (see Changed below) without blind `(string)`/`(int)`
+  casts or array access on `mixed`
 - `MailQueue\Transport\SendPulseApiTransport`: a real SendPulse SMTP-over-HTTP API transport
   (OAuth2 client-credentials auth, `POST /smtp/emails`), replacing the previous documentation
   examples that used `PhpMailerTransport` against SendPulse's SMTP relay under the `sendpulse`
@@ -18,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   set, instead of hand-wiring services
 - documented wiring a `QueueWorker` with real transports for
   `MailQueue\Adapters\Yii\Console\ProcessMailQueueController` in a Yii2 console application
-- PHPStan (level 8) static analysis, wired into `composer phpstan` and CI
+- PHPStan (level 9, the strictest level available) static analysis, wired into `composer phpstan` and CI
 - PHPUnit coverage for `DeferredTransport`, `ResendApiTransport`, `PhpMailerTransport`, and
   `SendPulseApiTransport`
 

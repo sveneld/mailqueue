@@ -14,6 +14,7 @@ use GuzzleHttp\Psr7\Response;
 use MailQueue\Message\Attachment;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Message\Recipient;
+use MailQueue\Support\Scalars;
 use MailQueue\Transport\SendPulseApiTransport;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -69,7 +70,7 @@ class SendPulseApiTransportTest extends TestCase
 
         $tokenRequest = $requests[0]['request'];
         self::assertSame('https://api.sendpulse.com/oauth/access_token', (string) $tokenRequest->getUri());
-        $tokenPayload = json_decode((string) $tokenRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $tokenPayload = Scalars::array(json_decode((string) $tokenRequest->getBody(), true, 512, JSON_THROW_ON_ERROR));
         self::assertSame('client_credentials', $tokenPayload['grant_type']);
         self::assertSame('client-id', $tokenPayload['client_id']);
         self::assertSame('client-secret', $tokenPayload['client_secret']);
@@ -78,11 +79,12 @@ class SendPulseApiTransportTest extends TestCase
         self::assertSame('https://api.sendpulse.com/smtp/emails', (string) $emailRequest->getUri());
         self::assertSame('Bearer oauth-token', $emailRequest->getHeaderLine('Authorization'));
 
-        $payload = json_decode((string) $emailRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Welcome', $payload['email']['subject']);
-        self::assertSame(['email' => 'shop@example.com', 'name' => 'Shop'], $payload['email']['from']);
-        self::assertSame([['email' => 'user@example.com', 'name' => 'User']], $payload['email']['to']);
-        self::assertSame(base64_encode('<p>Hello</p>'), $payload['email']['html']);
+        $payload = Scalars::array(json_decode((string) $emailRequest->getBody(), true, 512, JSON_THROW_ON_ERROR));
+        $email = Scalars::array($payload['email'] ?? null);
+        self::assertSame('Welcome', $email['subject']);
+        self::assertSame(['email' => 'shop@example.com', 'name' => 'Shop'], $email['from']);
+        self::assertSame([['email' => 'user@example.com', 'name' => 'User']], $email['to']);
+        self::assertSame(base64_encode('<p>Hello</p>'), $email['html']);
     }
 
     #[TestDox('A failed OAuth token request is reported as a failed delivery')]

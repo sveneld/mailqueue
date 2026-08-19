@@ -13,6 +13,7 @@ use GuzzleHttp\Psr7\Response;
 use MailQueue\Message\Attachment;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Message\Recipient;
+use MailQueue\Support\Scalars;
 use MailQueue\Transport\ResendApiTransport;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +53,7 @@ class ResendApiTransportTest extends TestCase
         self::assertSame('https://api.resend.com/emails', (string) $lastRequest->getUri());
         self::assertSame('Bearer secret-key', $lastRequest->getHeaderLine('Authorization'));
 
-        $payload = json_decode((string) $lastRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $payload = Scalars::array(json_decode((string) $lastRequest->getBody(), true, 512, JSON_THROW_ON_ERROR));
         self::assertSame('Shop <shop@example.com>', $payload['from']);
         self::assertSame(['user@example.com'], $payload['to']);
         self::assertSame('Welcome', $payload['subject']);

@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use MailQueue\Contract\MailTransportInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
+use MailQueue\Support\Scalars;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -110,7 +111,7 @@ class SendPulseApiTransport implements MailTransportInterface
         }
 
         if ($status >= 200 && $status < 300 && is_array($decoded) && ($decoded['result'] ?? false) === true) {
-            return DeliveryResult::success($this->name, $log, ['providerId' => (string) ($decoded['id'] ?? '')]);
+            return DeliveryResult::success($this->name, $log, ['providerId' => Scalars::string($decoded['id'] ?? null)]);
         }
 
         return DeliveryResult::failure($this->name, $log);
@@ -152,8 +153,8 @@ class SendPulseApiTransport implements MailTransportInterface
             throw new \RuntimeException(sprintf('SendPulse OAuth token request failed with HTTP %d.', $response->getStatusCode()));
         }
 
-        $this->accessToken = (string) $decoded['access_token'];
-        $this->accessTokenExpiresAt = time() + (int) ($decoded['expires_in'] ?? 3600) - 30;
+        $this->accessToken = Scalars::string($decoded['access_token']);
+        $this->accessTokenExpiresAt = time() + Scalars::int($decoded['expires_in'] ?? 3600) - 30;
 
         return $this->accessToken;
     }

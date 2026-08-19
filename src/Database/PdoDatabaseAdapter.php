@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MailQueue\Database;
 
 use MailQueue\Contract\DatabaseAdapterInterface;
+use MailQueue\Support\Scalars;
 use PDO;
 use PDOStatement;
 
@@ -18,19 +19,21 @@ class PdoDatabaseAdapter implements DatabaseAdapterInterface
 
     public function driverName(): string
     {
-        return (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        return Scalars::string($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME));
     }
 
     public function fetchAll(string $sql, array $params = []): array
     {
-        return array_values($this->prepareAndExecute($sql, $params)->fetchAll() ?: []);
+        $rows = $this->prepareAndExecute($sql, $params)->fetchAll() ?: [];
+
+        return array_values(array_map(Scalars::stringKeyedArray(...), $rows));
     }
 
     public function fetchOne(string $sql, array $params = []): ?array
     {
         $result = $this->prepareAndExecute($sql, $params)->fetch();
 
-        return $result === false ? null : $result;
+        return $result === false ? null : Scalars::stringKeyedArray($result);
     }
 
     public function fetchValue(string $sql, array $params = []): mixed

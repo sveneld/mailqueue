@@ -7,6 +7,7 @@ namespace MailQueue\Tests\Queue;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Message\Recipient;
+use MailQueue\Support\Scalars;
 use MailQueue\Tests\Support\CreatesInMemoryDatabase;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -59,12 +60,13 @@ class DatabaseQueueStorageTest extends TestCase
 
         $storage->requeueMessage($messages[0]);
 
-        $row = $this->queryOrFail($pdo, 'SELECT status, add_date, claimed_at, attachments FROM mail LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+        $row = Scalars::stringKeyedArray($this->queryOrFail($pdo, 'SELECT status, add_date, claimed_at, attachments FROM mail LIMIT 1')->fetch(PDO::FETCH_ASSOC));
 
         self::assertSame('new', $row['status']);
         self::assertSame('2026-07-11 10:00:00', $row['add_date']);
         self::assertNull($row['claimed_at']);
-        self::assertSame([], json_decode((string) $row['attachments'], true, 512, JSON_THROW_ON_ERROR)['meta'] ?? []);
+        $attachments = Scalars::array(json_decode(Scalars::string($row['attachments'] ?? null), true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame([], $attachments['meta'] ?? []);
     }
 
     #[TestDox('Queue storage collects hourly daily and monthly usage in one query result')]

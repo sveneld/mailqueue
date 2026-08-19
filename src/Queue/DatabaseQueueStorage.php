@@ -10,6 +10,7 @@ use MailQueue\Contract\QueueStorageInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Routing\TransportUsage;
+use MailQueue\Support\Scalars;
 
 class DatabaseQueueStorage implements QueueStorageInterface
 {
@@ -74,7 +75,7 @@ class DatabaseQueueStorage implements QueueStorageInterface
                     [
                         'status' => 'process',
                         'claimedAt' => $claimTime->format('Y-m-d H:i:s'),
-                        'id' => (int) $row['autoincrement_id'],
+                        'id' => Scalars::int($row['autoincrement_id']),
                     ]
                 );
 
@@ -186,9 +187,9 @@ class DatabaseQueueStorage implements QueueStorageInterface
         ) ?? [];
 
         return new TransportUsage(
-            hourly: (int) ($row['hourly'] ?? 0),
-            daily: (int) ($row['daily'] ?? 0),
-            monthly: (int) ($row['monthly'] ?? 0),
+            hourly: Scalars::int($row['hourly'] ?? 0),
+            daily: Scalars::int($row['daily'] ?? 0),
+            monthly: Scalars::int($row['monthly'] ?? 0),
         );
     }
 

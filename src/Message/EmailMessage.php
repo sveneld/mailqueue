@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MailQueue\Message;
 
 use DateTimeImmutable;
+use MailQueue\Support\Scalars;
 
 readonly class EmailMessage
 {
@@ -42,32 +43,32 @@ readonly class EmailMessage
      */
     public static function fromQueueRow(array $row): self
     {
-        $attachmentsPayload = self::decodeAttachmentsPayload((string) ($row['attachments'] ?? '[]'));
-        $attachmentPaths = $attachmentsPayload['attachments'] ?? $attachmentsPayload['attachment'] ?? [];
-        $imagePayloads = $attachmentsPayload['images'] ?? [];
+        $attachmentsPayload = self::decodeAttachmentsPayload(Scalars::string($row['attachments'] ?? null, '[]'));
+        $attachmentPaths = Scalars::array($attachmentsPayload['attachments'] ?? $attachmentsPayload['attachment'] ?? []);
+        $imagePayloads = Scalars::array($attachmentsPayload['images'] ?? []);
 
         return new self(
             recipient: new Recipient(
-                (string) ($row['recipient_email'] ?? ''),
-                (string) ($row['recipient_name'] ?? '')
+                Scalars::string($row['recipient_email'] ?? null),
+                Scalars::string($row['recipient_name'] ?? null)
             ),
-            subject: (string) ($row['subject'] ?? ''),
-            htmlBody: (string) ($row['body'] ?? ''),
-            type: (string) ($row['type'] ?? 'other'),
-            priority: (int) ($row['priority'] ?? 0),
+            subject: Scalars::string($row['subject'] ?? null),
+            htmlBody: Scalars::string($row['body'] ?? null),
+            type: Scalars::string($row['type'] ?? null, 'other'),
+            priority: Scalars::int($row['priority'] ?? null),
             attachments: array_map(
                 static fn (string $path): Attachment => new Attachment($path),
-                array_values(is_array($attachmentPaths) ? $attachmentPaths : [])
+                array_values(array_map(Scalars::string(...), array_filter($attachmentPaths, 'is_scalar')))
             ),
             embeddedImages: array_map(
                 static fn (array $image): EmbeddedImage => EmbeddedImage::fromArray($image),
-                is_array($imagePayloads) ? array_values(array_filter($imagePayloads, 'is_array')) : []
+                array_values(array_filter($imagePayloads, 'is_array'))
             ),
-            headers: is_array($attachmentsPayload['headers'] ?? null) ? $attachmentsPayload['headers'] : [],
-            meta: is_array($attachmentsPayload['meta'] ?? null) ? $attachmentsPayload['meta'] : [],
-            queueId: isset($row['autoincrement_id']) ? (int) $row['autoincrement_id'] : null,
-            addedAt: isset($row['add_date']) ? new DateTimeImmutable((string) $row['add_date']) : null,
-            claimedAt: isset($row['claimed_at']) ? new DateTimeImmutable((string) $row['claimed_at']) : null,
+            headers: Scalars::stringMap($attachmentsPayload['headers'] ?? null),
+            meta: Scalars::stringKeyedArray($attachmentsPayload['meta'] ?? null),
+            queueId: isset($row['autoincrement_id']) ? Scalars::int($row['autoincrement_id']) : null,
+            addedAt: isset($row['add_date']) ? new DateTimeImmutable(Scalars::string($row['add_date'])) : null,
+            claimedAt: isset($row['claimed_at']) ? new DateTimeImmutable(Scalars::string($row['claimed_at'])) : null,
         );
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MailQueue\Message;
 
+use MailQueue\Support\Scalars;
 use Symfony\Component\Mime\MimeTypes;
 
 readonly class EmbeddedImage
@@ -38,11 +39,11 @@ readonly class EmbeddedImage
     public static function fromArray(array $data): self
     {
         return new self(
-            path: (string) ($data['path'] ?? ''),
-            name: (string) ($data['name'] ?? ''),
-            fileName: isset($data['filename']) ? (string) $data['filename'] : null,
-            encoding: isset($data['encoding']) ? (string) $data['encoding'] : 'base64',
-            mimeType: isset($data['mimetype']) ? (string) $data['mimetype'] : null,
+            path: Scalars::string($data['path'] ?? null),
+            name: Scalars::string($data['name'] ?? null),
+            fileName: isset($data['filename']) ? Scalars::string($data['filename']) : null,
+            encoding: isset($data['encoding']) ? Scalars::string($data['encoding'], 'base64') : 'base64',
+            mimeType: isset($data['mimetype']) ? Scalars::string($data['mimetype']) : null,
         );
     }
 

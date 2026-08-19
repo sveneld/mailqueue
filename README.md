@@ -85,6 +85,7 @@ src/
 ├── Queue/
 ├── Renderer/
 ├── Routing/
+├── Support/
 └── Transport/
 ```
 
@@ -599,7 +600,7 @@ Run the test suite with:
 composer test
 ```
 
-Static analysis (PHPStan, level 8) can be run with:
+Static analysis (PHPStan, level 9 - the strictest level PHPStan offers) can be run with:
 
 ```bash
 composer phpstan

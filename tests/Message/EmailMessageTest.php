@@ -8,6 +8,7 @@ use MailQueue\Message\Attachment;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Message\EmbeddedImage;
 use MailQueue\Message\Recipient;
+use MailQueue\Support\Scalars;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
@@ -29,13 +30,17 @@ class EmailMessageTest extends TestCase
         );
 
         $payload = $message->toQueueRecord();
-        $attachments = json_decode($payload['attachments'], true, 512, JSON_THROW_ON_ERROR);
+        $attachments = Scalars::array(json_decode($payload['attachments'], true, 512, JSON_THROW_ON_ERROR));
+        $images = Scalars::array($attachments['images'] ?? null);
+        $firstImage = Scalars::stringKeyedArray($images[0] ?? null);
+        $headers = Scalars::stringMap($attachments['headers'] ?? null);
+        $meta = Scalars::stringKeyedArray($attachments['meta'] ?? null);
 
-        self::assertSame(['/tmp/invoice.pdf'], $attachments['attachment']);
-        self::assertSame(['/tmp/invoice.pdf'], $attachments['attachments']);
-        self::assertSame('logo', $attachments['images'][0]['name']);
-        self::assertSame('1', $attachments['headers']['X-Test']);
-        self::assertSame('frontend', $attachments['meta']['source']);
+        self::assertSame(['/tmp/invoice.pdf'], Scalars::array($attachments['attachment'] ?? null));
+        self::assertSame(['/tmp/invoice.pdf'], Scalars::array($attachments['attachments'] ?? null));
+        self::assertSame('logo', $firstImage['name'] ?? null);
+        self::assertSame('1', $headers['X-Test'] ?? null);
+        self::assertSame('frontend', $meta['source'] ?? null);
     }
 
     #[TestDox('Email message can be restored from a legacy queue row')]
