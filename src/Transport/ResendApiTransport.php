@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use MailQueue\Contract\MailTransportInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
+use MailQueue\Message\Recipient;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -49,6 +50,14 @@ class ResendApiTransport implements MailTransportInterface
 
         if ($this->replyTo !== null) {
             $payload['reply_to'] = $this->replyTo;
+        }
+
+        if ($message->cc !== []) {
+            $payload['cc'] = array_map($this->formatRecipient(...), $message->cc);
+        }
+
+        if ($message->bcc !== []) {
+            $payload['bcc'] = array_map($this->formatRecipient(...), $message->bcc);
         }
 
         if ($message->headers !== []) {
@@ -102,5 +111,10 @@ class ResendApiTransport implements MailTransportInterface
         }
 
         return DeliveryResult::failure($this->name, $log);
+    }
+
+    private function formatRecipient(Recipient $recipient): string
+    {
+        return $recipient->name !== '' ? sprintf('%s <%s>', $recipient->name, $recipient->email) : $recipient->email;
     }
 }

@@ -57,6 +57,12 @@ class PhpMailerTransport implements MailTransportInterface
         }
 
         $mailer->addAddress($message->recipient->email, $message->recipient->name);
+        foreach ($message->cc as $recipient) {
+            $mailer->addCC($recipient->email, $recipient->name);
+        }
+        foreach ($message->bcc as $recipient) {
+            $mailer->addBCC($recipient->email, $recipient->name);
+        }
         $mailer->Subject = $message->subject;
 
         $preparedHtml = $this->htmlPreparer?->prepare($message->htmlBody, $message->embeddedImages);

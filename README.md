@@ -37,6 +37,7 @@ flowchart LR
 - asynchronous email delivery through a dedicated database queue;
 - retry-friendly processing when providers fail or sending limits are exhausted;
 - routing between multiple SMTP and API-based delivery systems;
+- CC/BCC recipients, stored alongside the message and delivered through every transport (`PhpMailerTransport`, `ResendApiTransport`, `SendPulseApiTransport`);
 - `FOR UPDATE SKIP LOCKED` queue claiming for safe multi-worker processing;
 - `DatabaseAdapterInterface` with a default `PDO` implementation;
 - queue storage compatible with `mail` / `mail_log` tables plus `claimed_at` support;
@@ -110,6 +111,8 @@ $message = new EmailMessage(
     type: 'registration',
     priority: 3,
     attachments: [new Attachment('/var/app/files/invoice.pdf')],
+    cc: [new Recipient('manager@example.com', 'Manager')],
+    bcc: [new Recipient('audit@example.com')],
 );
 
 $enqueuer->enqueue($message);

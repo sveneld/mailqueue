@@ -58,6 +58,48 @@ class ResendApiTransportTest extends TestCase
         self::assertSame('Welcome', $payload['subject']);
     }
 
+    #[TestDox('CC/BCC recipients are included in the request payload, with names formatted as "Name <email>"')]
+    public function testCcAndBccAreIncludedInPayload(): void
+    {
+        $mock = new MockHandler([new Response(200, [], json_encode(['id' => 'abc123'], JSON_THROW_ON_ERROR))]);
+        $transport = $this->transportWithMock($mock);
+
+        $transport->send(new EmailMessage(
+            recipient: new Recipient('user@example.com', 'User'),
+            subject: 'Welcome',
+            htmlBody: '<p>Hello</p>',
+            cc: [new Recipient('manager@example.com', 'Manager')],
+            bcc: [new Recipient('audit@example.com')],
+        ));
+
+        $lastRequest = $mock->getLastRequest();
+        self::assertNotNull($lastRequest);
+        $payload = json_decode((string) $lastRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(['Manager <manager@example.com>'], $payload['cc']);
+        self::assertSame(['audit@example.com'], $payload['bcc']);
+    }
+
+    #[TestDox('Missing cc/bcc keeps the request payload without cc/bcc keys')]
+    public function testMissingCcAndBccOmitsKeysFromPayload(): void
+    {
+        $mock = new MockHandler([new Response(200, [], json_encode(['id' => 'abc123'], JSON_THROW_ON_ERROR))]);
+        $transport = $this->transportWithMock($mock);
+
+        $transport->send(new EmailMessage(
+            recipient: new Recipient('user@example.com', 'User'),
+            subject: 'Welcome',
+            htmlBody: '<p>Hello</p>',
+        ));
+
+        $lastRequest = $mock->getLastRequest();
+        self::assertNotNull($lastRequest);
+        $payload = json_decode((string) $lastRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertArrayNotHasKey('cc', $payload);
+        self::assertArrayNotHasKey('bcc', $payload);
+    }
+
     #[TestDox('Non-2xx API response is reported as a failed delivery')]
     public function testHttpErrorResponseFails(): void
     {

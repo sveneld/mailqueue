@@ -85,6 +85,31 @@ class SendPulseApiTransportTest extends TestCase
         self::assertSame(base64_encode('<p>Hello</p>'), $payload['email']['html']);
     }
 
+    #[TestDox('CC/BCC recipients are included in the email payload')]
+    public function testCcAndBccAreIncludedInPayload(): void
+    {
+        $mock = new MockHandler([
+            $this->oauthResponse(),
+            new Response(200, [], json_encode(['result' => true, 'id' => 'msg123'], JSON_THROW_ON_ERROR)),
+        ]);
+        $transport = $this->transportWithMock($mock);
+
+        $transport->send(new EmailMessage(
+            recipient: new Recipient('user@example.com', 'User'),
+            subject: 'Welcome',
+            htmlBody: '<p>Hello</p>',
+            cc: [new Recipient('manager@example.com', 'Manager')],
+            bcc: [new Recipient('audit@example.com')],
+        ));
+
+        $emailRequest = $mock->getLastRequest();
+        self::assertNotNull($emailRequest);
+        $payload = json_decode((string) $emailRequest->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame([['email' => 'manager@example.com', 'name' => 'Manager']], $payload['email']['cc']);
+        self::assertSame([['email' => 'audit@example.com']], $payload['email']['bcc']);
+    }
+
     #[TestDox('A failed OAuth token request is reported as a failed delivery')]
     public function testOAuthFailureFailsDelivery(): void
     {
