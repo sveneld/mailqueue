@@ -81,7 +81,15 @@ readonly class EmailMessage
             'recipient_email' => $this->recipient->email,
             'recipient_name' => $this->recipient->name,
             'subject' => $this->subject,
-            'body' => html_entity_decode($this->htmlBody, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            // Раніше тут стояв html_entity_decode($this->htmlBody, ...) - мовчки
+            // розкодовував будь-які HTML-сутності, які викликач навмисно
+            // залишив у тілі (напр. щоб показати "<b>" як буквальний текст, а
+            // не реальний тег). Це ніде не документувалось, не
+            // компенсувалось при читанні (fromQueueRow() просто бере 'body'
+            // як є) і зачіпало кожен enqueue(), включно з прикладом у README.
+            // Тепер htmlBody зберігається так, як його передав викликач, без
+            // прихованих трансформацій.
+            'body' => $this->htmlBody,
             'type' => $this->type,
             'attachments' => $this->toAttachmentsPayload(),
             'priority' => (string) $this->priority,
