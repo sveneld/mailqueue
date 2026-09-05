@@ -7,6 +7,7 @@ namespace MailQueue\Routing;
 use DateTimeImmutable;
 use MailQueue\Contract\QueueStorageInterface;
 use MailQueue\Message\EmailMessage;
+use MailQueue\Support\Scalars;
 
 readonly class TransportRoute
 {
@@ -31,13 +32,16 @@ readonly class TransportRoute
     public static function fromConfig(array $config): self
     {
         return new self(
-            transportName: (string) ($config['transport'] ?? $config['transport_name'] ?? ''),
-            priority: (int) ($config['priority'] ?? 100),
-            recipientDomains: array_values(array_map('strval', $config['domains'] ?? $config['recipient_domains'] ?? [])),
-            messageTypes: array_values(array_map('strval', $config['message_types'] ?? [])),
-            hourlyLimit: (int) ($config['hourly_limit'] ?? 0),
-            dailyLimit: (int) ($config['daily_limit'] ?? 0),
-            monthlyLimit: (int) ($config['monthly_limit'] ?? 0),
+            transportName: Scalars::string($config['transport'] ?? $config['transport_name'] ?? null),
+            priority: Scalars::int($config['priority'] ?? 100),
+            recipientDomains: array_values(array_map(
+                Scalars::string(...),
+                Scalars::array($config['domains'] ?? $config['recipient_domains'] ?? [])
+            )),
+            messageTypes: array_values(array_map(Scalars::string(...), Scalars::array($config['message_types'] ?? []))),
+            hourlyLimit: Scalars::int($config['hourly_limit'] ?? 0),
+            dailyLimit: Scalars::int($config['daily_limit'] ?? 0),
+            monthlyLimit: Scalars::int($config['monthly_limit'] ?? 0),
         );
     }
 

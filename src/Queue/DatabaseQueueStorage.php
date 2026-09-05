@@ -10,6 +10,7 @@ use MailQueue\Contract\QueueStorageInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
 use MailQueue\Routing\TransportUsage;
+use MailQueue\Support\Scalars;
 
 class DatabaseQueueStorage implements QueueStorageInterface
 {
@@ -74,7 +75,7 @@ class DatabaseQueueStorage implements QueueStorageInterface
                     [
                         'status' => 'process',
                         'claimedAt' => $claimTime->format('Y-m-d H:i:s'),
-                        'id' => (int) $row['autoincrement_id'],
+                        'id' => Scalars::int($row['autoincrement_id']),
                     ]
                 );
 
@@ -186,19 +187,30 @@ class DatabaseQueueStorage implements QueueStorageInterface
         ) ?? [];
 
         return new TransportUsage(
-            hourly: (int) ($row['hourly'] ?? 0),
-            daily: (int) ($row['daily'] ?? 0),
-            monthly: (int) ($row['monthly'] ?? 0),
+            hourly: Scalars::int($row['hourly'] ?? 0),
+            daily: Scalars::int($row['daily'] ?? 0),
+            monthly: Scalars::int($row['monthly'] ?? 0),
         );
     }
 
     public function deleteArchivedMessagesOlderThan(DateTimeImmutable $before, int $limit): int
     {
+        // Підзапит обгорнутий у похідну таблицю (SELECT autoincrement_id
+        // FROM (SELECT ... ) AS tmp_...) навмисно: MySQL забороняє
+        // модифікувати таблицю й одночасно вибирати з неї напряму в
+        // підзапиті одного DELETE/UPDATE (Error 1093 "You can't specify
+        // target table for update in FROM clause"). Похідна таблиця
+        // матеріалізує результат ДО того, як MySQL бачить конфлікт з
+        // таблицею, що редагується, - той самий трюк валідний і на
+        // PostgreSQL, і на SQLite, тож жоден інший драйвер від цього не
+        // ламається.
         return $this->database->execute(
             sprintf(
                 'DELETE FROM %1$s
                  WHERE autoincrement_id IN (
-                    SELECT autoincrement_id FROM %1$s WHERE send_date < :before ORDER BY autoincrement_id ASC LIMIT %2$d
+                    SELECT autoincrement_id FROM (
+                        SELECT autoincrement_id FROM %1$s WHERE send_date < :before ORDER BY autoincrement_id ASC LIMIT %2$d
+                    ) AS tmp_delete_archived_messages
                  )',
                 $this->tables->logTable,
                 max(1, $limit)
@@ -209,11 +221,15 @@ class DatabaseQueueStorage implements QueueStorageInterface
 
     public function clearArchivedSendLogsOlderThan(DateTimeImmutable $before, int $limit): int
     {
+        // Той самий обхід MySQL Error 1093, що й у deleteArchivedMessagesOlderThan() -
+        // дивись коментар там.
         return $this->database->execute(
             sprintf(
                 "UPDATE %1\$s SET send_log = ''
                  WHERE autoincrement_id IN (
-                    SELECT autoincrement_id FROM %1\$s WHERE send_date < :before AND send_log <> '' ORDER BY autoincrement_id ASC LIMIT %2\$d
+                    SELECT autoincrement_id FROM (
+                        SELECT autoincrement_id FROM %1\$s WHERE send_date < :before AND send_log <> '' ORDER BY autoincrement_id ASC LIMIT %2\$d
+                    ) AS tmp_clear_archived_send_logs
                  )",
                 $this->tables->logTable,
                 max(1, $limit)

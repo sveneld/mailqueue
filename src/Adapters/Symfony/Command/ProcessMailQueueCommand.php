@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MailQueue\Adapters\Symfony\Command;
 
 use MailQueue\Processing\QueueWorker;
+use MailQueue\Support\Scalars;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -32,7 +33,7 @@ class ProcessMailQueueCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $limit = (int) $input->getOption('limit');
+        $limit = Scalars::int($input->getOption('limit'));
         if ($limit < 1) {
             $output->writeln('<error>The --limit option must be greater than zero.</error>');
 

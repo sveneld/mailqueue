@@ -9,6 +9,7 @@ use GuzzleHttp\Psr7\HttpFactory;
 use MailQueue\Contract\MailTransportInterface;
 use MailQueue\Message\DeliveryResult;
 use MailQueue\Message\EmailMessage;
+use MailQueue\Support\Scalars;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -98,7 +99,7 @@ class ResendApiTransport implements MailTransportInterface
         }
 
         if ($status >= 200 && $status < 300 && is_array($decoded) && isset($decoded['id'])) {
-            return DeliveryResult::success($this->name, $log, ['providerId' => (string) $decoded['id']]);
+            return DeliveryResult::success($this->name, $log, ['providerId' => Scalars::string($decoded['id'])]);
         }
 
         return DeliveryResult::failure($this->name, $log);
